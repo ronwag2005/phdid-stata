@@ -52,6 +52,7 @@ program define phdid_point, rclass
     return matrix coclust = `ccm'
     return scalar m = `m'
     return scalar loss_value = `lv'
+    return scalar n_unique = `nu'
     return scalar post_prob = `pp'
     return local loss "`loss'"
     return local partition_str "`pstr'"

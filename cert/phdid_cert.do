@@ -45,6 +45,9 @@ program define phdid_ck
     version 17.0
     args got want tol name
     if ("`tol'" == "") local tol 1e-8
+    * "." asks for an exact match (counts, partitions); compared with ".",
+    * every number would pass
+    if ("`tol'" == ".") local tol 0
     local d = abs(`got' - `want')
     local s = max(1, abs(`want'))
     if (`d' / `s' > `tol' | missing(`got')) {
@@ -215,6 +218,7 @@ phdid_ck `=r(m_mean)' `F_enum_Em' 1e-8 "enumerate: E[groups]"
 phdid_ck `=r(att)' `F_enum_att' 1e-8 "enumerate: posterior mean ATT"
 phdid_ck `=r(att_lo)' `F_enum_lo' 1e-8 "enumerate: ATT lower"
 phdid_ck `=r(att_hi)' `F_enum_hi' 1e-8 "enumerate: ATT upper"
+phdid_ck `=r(att_sd)' `F_enum_sd' 1e-8 "enumerate: ATT posterior sd"
 
 tempname ECC
 matrix `ECC' = r(coclust)
@@ -258,9 +262,53 @@ if (r(rhat_max) > 1.02) {
 else {
     global PHDID_OK = $PHDID_OK + 1
 }
+* the table has the K cells, the overall effect and m, as in R's
+* ph_rhat(); the overall-effect and m rows are also returned as scalars
+tempname RT
+matrix `RT' = r(table)
+phdid_ck `=rowsof(`RT')' `=`K' + 2' . "rhat: rows (cells, overall effect, m)"
+phdid_ck `=r(rhat_att)' `=`RT'[`K' + 1, 1]' 1e-15 "rhat: r(rhat_att) is the overall-effect row"
+phdid_ck `=r(ess_att)' `=`RT'[`K' + 1, 2]' 1e-15 "rhat: r(ess_att) is the overall-effect row"
+phdid_ck `=r(rhat_m)' `=`RT'[`K' + 2, 1]' 1e-15 "rhat: r(rhat_m) is the m row"
+phdid_ck `=r(ess_m)' `=`RT'[`K' + 2, 2]' 1e-15 "rhat: r(ess_m) is the m row"
 
 * ==================================================================
-* 7. invariants that do not depend on R
+* 7. point partition, on fixed draws
+*
+*    Given the draws, the point partition is deterministic, so ten
+*    fixed partitions are put in place of the sampler's draws and the
+*    result is compared with phdid::point_partition() in R on the same
+*    ten.  One row carries non-canonical labels.  The Binder answer is
+*    not among the draws: it comes from the average-linkage tree, so
+*    this also certifies the tree cuts.  Reference values from R:
+*      VI      loss 0.83950734957659556, partition 1 2 3 3 1 3 1
+*      Binder  loss 4.5999999999999996,  partition 1 1 2 2 3 4 3
+* ==================================================================
+mata: PHDID_ZDRAWS = (1,1,2,2,3,3,3 \ 3,3,1,1,2,2,2 \ 1,1,2,2,2,3,3 \ ///
+                      1,2,3,3,1,2,1 \ 1,1,1,1,2,2,2 \ 1,2,3,3,1,3,1 \ ///
+                      2,1,3,3,2,3,2 \ 1,1,2,2,1,3,1 \ 1,2,2,2,1,2,1 \ ///
+                      1,1,2,2,1,2,1)
+tempname PZ
+qui phdid partition, loss(vi)
+phdid_ck `=r(loss_value)' 0.83950734957659556 1e-12 "partition: VI loss"
+* rows 1-2 and 6-7 are the same partitions under different labels
+phdid_ck `=r(n_unique)' 8 . "partition: distinct partitions among the draws"
+phdid_ck `=r(post_prob)' 0.2 1e-12 "partition: VI, posterior mass on it"
+matrix `PZ' = r(partition)
+local want 1 2 3 3 1 3 1
+forvalues i = 1/`K' {
+    phdid_ck `=`PZ'[1, `i']' `: word `i' of `want'' . "partition: VI, cell `i'"
+}
+qui phdid partition, loss(binder)
+phdid_ck `=r(loss_value)' 4.5999999999999996 1e-12 "partition: Binder loss"
+matrix `PZ' = r(partition)
+local want 1 1 2 2 3 4 3
+forvalues i = 1/`K' {
+    phdid_ck `=`PZ'[1, `i']' `: word `i' of `want'' . "partition: Binder, cell `i'"
+}
+
+* ==================================================================
+* 8. invariants that do not depend on R
 * ==================================================================
 * relabelling a partition must not change the fit: the group numbers
 * are names, so permuting them is a no-op
@@ -317,6 +365,22 @@ if (r(cc_maxdiff) < 0.05) {
 }
 else {
     global PHDID_OK = $PHDID_OK + 1
+}
+* its exact-covariance run targets the same posterior as enumerate, so
+* the returned summaries must match the oracle to Monte Carlo error;
+* the default start is dispersed, as in phdid bayes and R
+if ("`r(init)'" != "dispersed") {
+    di as err "FAIL  covcheck: default init is `r(init)', expected dispersed"
+    global PHDID_FAIL = $PHDID_FAIL + 1
+}
+else {
+    global PHDID_OK = $PHDID_OK + 1
+}
+phdid_ck `=r(m_exact)' `F_enum_Em' 0.05 "covcheck: exact E[groups] vs oracle"
+phdid_ck `=r(att_exact)' `F_enum_att' 0.005 "covcheck: exact ATT vs oracle"
+phdid_ck `=r(sd_exact)' `F_enum_sd' 0.003 "covcheck: exact posterior sd vs oracle"
+foreach s in m_diag att_diag sd_diag var_ratio {
+    phdid_ck `=missing(r(`s'))' 0 . "covcheck: r(`s') returned"
 }
 
 * ==================================================================

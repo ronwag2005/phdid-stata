@@ -166,7 +166,8 @@ whether there is heterogeneity to recover, estimate, then report.
 {syntab:Input}
 {synopt:{helpb phdid_setup:setup}}read the first stage and keep the
 post-treatment cells{p_end}
-{synopt:{opt describe}}report what is in memory{p_end}
+{synopt:{helpb phdid_setup##describe:describe}}the cells in memory: their effects,
+standard errors and weights, and whether the covariance is diagonal{p_end}
 
 {syntab:Specification}
 {synopt:{helpb phdid_test:test}}is there heterogeneity to recover?{p_end}
@@ -174,16 +175,16 @@ post-treatment cells{p_end}
 {syntab:Estimation}
 {synopt:{helpb phdid_l0:l0}}the l0-penalised estimator, Appendix B{p_end}
 {synopt:{helpb phdid_bayes:bayes}}the Dirichlet process estimator{p_end}
-{synopt:{opt fit}}restricted GLS under a partition you supply{p_end}
+{synopt:{helpb phdid_postestimation##fit:fit}}restricted GLS under a partition you supply{p_end}
 
 {syntab:After estimation}
-{synopt:{opt aggregate}}overall, event-study, by-cohort, by-period{p_end}
-{synopt:{opt partition}}a point partition from the posterior{p_end}
-{synopt:{opt rhat}}Gelman-Rubin statistics and effective sample sizes{p_end}
-{synopt:{opt sensitivity}}regularisation paths over alpha or lambda{p_end}
-{synopt:{opt covcheck}}exact against diagonal covariance, Remark 1{p_end}
-{synopt:{opt enumerate}}the exact partition posterior, Appendix E{p_end}
-{synopt:{opt graph}}co-clustering, grouped effects, the selection path{p_end}
+{synopt:{helpb phdid_postestimation##aggregate:aggregate}}overall, event-study, by-cohort, by-period{p_end}
+{synopt:{helpb phdid_postestimation##partition:partition}}a point partition from the posterior{p_end}
+{synopt:{helpb phdid_postestimation##rhat:rhat}}Gelman-Rubin statistics and effective sample sizes{p_end}
+{synopt:{helpb phdid_postestimation##sensitivity:sensitivity}}regularisation paths over alpha or lambda{p_end}
+{synopt:{helpb phdid_postestimation##covcheck:covcheck}}exact against diagonal covariance, Remark 1{p_end}
+{synopt:{helpb phdid_postestimation##enumerate:enumerate}}the exact partition posterior, Appendix E{p_end}
+{synopt:{helpb phdid_postestimation##graph:graph}}co-clustering, grouped effects, the selection path{p_end}
 {synoptline}
 {p2colreset}{...}
 
@@ -235,7 +236,8 @@ Callaway and Sant'Anna (2021) -- worked through in the order the paper
 presents it.  Each block is one step of that argument, and the numbers it
 prints are the numbers reported in the paper, so running it end to end also
 confirms the installation is sound.  The same sequence, with fuller comments,
-is {bf:examples/mpdta.do} in the package source.
+is {browse "https://github.com/ronwag2005/phdid-stata/blob/main/examples/mpdta.do":examples/mpdta.do} in the package
+repository on GitHub.
 
 {pstd}
 {bf:The first stage.}  {cmd:phdid} does not touch the micro data.
@@ -361,7 +363,8 @@ paper and the SSRN working paper listed above, and the software itself.
 {pstd}
 An R package of the same name, with the same estimators, is on CRAN; the Stata
 implementation is certified against it to machine precision on the paper's
-first application.  See {bf:cert/phdid_cert.do} in the package source.
+first application.  See {browse "https://github.com/ronwag2005/phdid-stata/blob/main/cert/phdid_cert.do":cert/phdid_cert.do}
+in the package repository on GitHub.
 
 
 {marker authors}{...}

@@ -289,72 +289,117 @@ void phdid_rhat_run(real scalar maxlag)
     }
     nch = rows(uniqrows(PHDID_CHAIN))
 
-    res = J(K + 1, 3, .)
+    // one row per cell, then the overall effect (the weighted aggregate
+    // of each draw, the quantity R's ph_rhat() reports), then m
+    res = J(K + 2, 3, .)
     for (k = 1; k <= K; k++) {
         r1 = phdid_rhat1(PHDID_TAUDRAWS[., k], PHDID_CHAIN, maxlag)
         res[k, .] = r1
     }
-    res[K + 1, .] = phdid_rhat1(PHDID_MDRAWS, PHDID_CHAIN, maxlag)
+    res[K + 1, .] = phdid_rhat1(PHDID_TAUDRAWS * d.w, PHDID_CHAIN, maxlag)
+    res[K + 2, .] = phdid_rhat1(PHDID_MDRAWS, PHDID_CHAIN, maxlag)
 
     st_matrix("r(table)", res)
     st_matrixcolstripe("r(table)", (J(3,1,""), ("rhat" \ "ess" \ "n_split")))
-    st_matrixrowstripe("r(table)", (J(K + 1,1,""), (d.lab \ "groups (m)")))
+    st_matrixrowstripe("r(table)", (J(K + 2,1,""), (d.lab \ "overall effect" \ "groups (m)")))
     st_numscalar("r(nchains)", nch)
     st_numscalar("r(rhat_max)", max(res[., 1]))
     st_numscalar("r(ess_min)", min(res[., 2]))
+    st_numscalar("r(rhat_att)", res[K + 1, 1])
+    st_numscalar("r(ess_att)",  res[K + 1, 2])
+    st_numscalar("r(rhat_m)",   res[K + 2, 1])
+    st_numscalar("r(ess_m)",    res[K + 2, 2])
 }
 
 // =====================================================================
 // POINT PARTITION FROM THE POSTERIOR
 //
 // The posterior mode over partitions is a poor summary -- with K cells
-// no single partition holds much mass -- so the package minimises an
-// expected loss over the sampled partitions instead: Binder's loss,
-// which is the L1 distance to the co-clustering matrix, or the
-// variation of information of Wade and Ghahramani (2018), which
-// respects the lattice structure of partition space.
+// no single partition holds much mass -- so the package minimises a
+// loss against the posterior instead: Binder's loss, the L1 distance to
+// the co-clustering matrix, or the variation of information (VI) of
+// Wade and Ghahramani (2018), which respects the lattice structure of
+// partition space.
+//
+// Both losses are computed from the co-clustering matrix P alone.  For
+// VI this is Wade and Ghahramani's lower bound to the posterior
+// expected loss (in bits):
+//
+//   (1/K) sum_i [ log2 a_i + log2 b_i - 2 log2 c_i ],
+//
+//   a_i = size of i's group in the candidate,  b_i = sum_j P_ij,
+//   c_i = sum of P_ij over the j in i's group,
+//
+// which costs O(K^2) per candidate.  The exact expected VI compares
+// every sampled partition with every other one, O(n^2 K) in the number
+// of distinct partitions n, which is hours when K is large and the
+// posterior is diffuse.  The candidates are the distinct sampled
+// partitions plus the K cuts of an average-linkage tree on 1 - P.
+// This is the same estimator as point_partition() in the R package.
 // =====================================================================
 
-real scalar phdid_vi(real colvector z1, real colvector z2)
+// Average-linkage agglomeration on the dissimilarity D (K x K).  Returns
+// a K x K matrix whose column m is the partition into m groups.
+real matrix phdid_avglink_cuts(real matrix D0)
 {
-    real matrix nab
-    real colvector na, nb
-    real scalar K, m1, m2, a, b, vi, pa, pb, pab
+    real matrix D, cuts
+    real colvector memb, sz, alive
+    real scalar K, ncl, i, j, bi, bj, best, k, nij
 
-    K  = rows(z1)
-    m1 = max(z1)
-    m2 = max(z2)
-    nab = J(m1, m2, 0)
-    for (a = 1; a <= K; a++) {
-        nab[z1[a], z2[a]] = nab[z1[a], z2[a]] + 1
-    }
-    na = rowsum(nab)
-    nb = colsum(nab)'
-
-    vi = 0
-    for (a = 1; a <= m1; a++) {
-        pa = na[a] / K
-        if (pa > 0) {
-            vi = vi - pa * ln(pa)
-        }
-    }
-    for (b = 1; b <= m2; b++) {
-        pb = nb[b] / K
-        if (pb > 0) {
-            vi = vi - pb * ln(pb)
-        }
-    }
-    for (a = 1; a <= m1; a++) {
-        for (b = 1; b <= m2; b++) {
-            if (nab[a, b] > 0) {
-                pab = nab[a, b] / K
-                pa  = na[a] / K
-                pb  = nb[b] / K
-                vi  = vi - 2 * pab * ln(pab / (pa * pb))
+    K     = rows(D0)
+    D     = D0
+    memb  = (1::K)
+    sz    = J(K, 1, 1)
+    alive = J(K, 1, 1)
+    cuts  = J(K, K, .)
+    cuts[., K] = phdid_relabel(memb)
+    for (ncl = K; ncl > 1; ncl--) {
+        best = .
+        bi = .
+        bj = .
+        for (i = 1; i <= K - 1; i++) {
+            if (!alive[i]) continue
+            for (j = i + 1; j <= K; j++) {
+                if (!alive[j]) continue
+                if (D[i, j] < best) {
+                    best = D[i, j]
+                    bi = i
+                    bj = j
+                }
             }
         }
+        // merge bj into bi; Lance-Williams update for average linkage
+        nij = sz[bi] + sz[bj]
+        for (k = 1; k <= K; k++) {
+            if (alive[k] & k != bi & k != bj) {
+                D[bi, k] = (sz[bi] * D[bi, k] + sz[bj] * D[bj, k]) / nij
+                D[k, bi] = D[bi, k]
+            }
+        }
+        sz[bi]    = nij
+        alive[bj] = 0
+        memb      = memb + (bi - bj) * (memb :== bj)
+        cuts[., ncl - 1] = phdid_relabel(memb)
     }
-    return(vi)
+    return(cuts)
+}
+
+real scalar phdid_ploss(real colvector z, real matrix P, string scalar loss)
+{
+    real matrix same
+    real colvector a, b, c
+    real scalar K
+
+    K    = rows(z)
+    same = (J(1, K, z) :== z')
+    if (loss == "binder") {
+        // sum over i < j of |1{z_i = z_j} - P_ij|
+        return(sum(abs(same - P)) / 2)
+    }
+    a = rowsum(same)
+    b = rowsum(P)
+    c = rowsum(same :* P)
+    return(sum(ln(a) + ln(b) - 2 * ln(c)) / (K * ln(2)))
 }
 
 void phdid_point_run(string scalar loss)
@@ -363,9 +408,9 @@ void phdid_point_run(string scalar loss)
 
     struct phdid_data scalar d
     struct phdid_fit scalar f
-    real matrix Zu, cc, Zr
-    real colvector cnt, obj, zc, zs, att
-    real scalar K, nd, nu, i, j, k, L, tot, best, bi
+    real matrix Zr, Zu, cc, M, cuts, cand
+    real colvector cnt, zc, att, idx, st
+    real scalar K, nd, nu, i, j, best, bi, lv, pp
 
     d = phdid_getdata()
     K = d.K
@@ -375,67 +420,53 @@ void phdid_point_run(string scalar loss)
         exit(error(301))
     }
 
+    // canonical labels, then the distinct partitions and how often each
+    // was drawn: sort the rows, count the runs
     nd = rows(PHDID_ZDRAWS)
     Zr = J(nd, K, .)
     for (i = 1; i <= nd; i++) {
         Zr[i, .] = phdid_relabel(PHDID_ZDRAWS[i, .]')'
     }
-    Zu  = uniqrows(Zr)
+    Zr = sort(Zr, (1..K))
+    if (nd == 1) idx = 1
+    else idx = (1 \ (rowsum(Zr[|2, 1 \ nd, K|] :!= Zr[|1, 1 \ nd - 1, K|]) :> 0))
+    Zu  = select(Zr, idx)
     nu  = rows(Zu)
-    cnt = J(nu, 1, 0)
-    for (i = 1; i <= nd; i++) {
-        for (j = 1; j <= nu; j++) {
-            if (Zr[i, .] == Zu[j, .]) {
-                cnt[j] = cnt[j] + 1
-                break
-            }
-        }
-    }
+    st  = select(1::nd, idx)
+    cnt = (nu == 1 ? nd : (st[|2 \ nu|] \ nd + 1) - st)
 
+    // co-clustering matrix, one indicator product per distinct partition
     cc = J(K, K, 0)
-    for (i = 1; i <= nd; i++) {
-        for (j = 1; j <= K; j++) {
-            for (k = 1; k <= K; k++) {
-                if (Zr[i, j] == Zr[i, k]) {
-                    cc[j, k] = cc[j, k] + 1
-                }
-            }
-        }
+    for (j = 1; j <= nu; j++) {
+        M  = (Zu[j, .]' :== J(K, 1, 1..max(Zu[j, .])))
+        cc = cc + cnt[j] * (M * M')
     }
     cc = cc / nd
 
-    obj = J(nu, 1, .)
-    for (i = 1; i <= nu; i++) {
-        zc = Zu[i, .]'
-        if (loss == "binder") {
-            tot = 0
-            for (j = 1; j <= K - 1; j++) {
-                for (k = j + 1; k <= K; k++) {
-                    tot = tot + abs((zc[j] == zc[k]) - cc[j, k])
-                }
-            }
-            obj[i] = tot
-        }
-        else {
-            tot = 0
-            for (j = 1; j <= nu; j++) {
-                zs  = Zu[j, .]'
-                tot = tot + cnt[j] * phdid_vi(zc, zs)
-            }
-            obj[i] = tot / nd
-        }
-    }
+    // candidates: the sampled partitions, then the tree cuts
+    cuts = phdid_avglink_cuts(1 :- cc)
+    cand = Zu \ cuts'
 
     best = .
     bi   = .
-    for (i = 1; i <= nu; i++) {
-        if (obj[i] < best) {
-            best = obj[i]
+    for (i = 1; i <= rows(cand); i++) {
+        lv = phdid_ploss(cand[i, .]', cc, loss)
+        if (lv < best) {
+            best = lv
             bi   = i
         }
     }
+    zc = phdid_relabel(cand[bi, .]')
 
-    zc = Zu[bi, .]'
+    // posterior mass on the chosen partition (zero if only a tree cut)
+    pp = 0
+    for (j = 1; j <= nu; j++) {
+        if (Zu[j, .] == zc') {
+            pp = cnt[j] / nd
+            break
+        }
+    }
+
     f  = phdid_gls(d.tau, d.Omega, zc)
     att = J(1, 1, quadcross(d.w, f.tau))
 
@@ -452,7 +483,7 @@ void phdid_point_run(string scalar loss)
     st_numscalar("r(m)", f.m)
     st_numscalar("r(loss_value)", best)
     st_numscalar("r(n_unique)", nu)
-    st_numscalar("r(post_prob)", cnt[bi] / nd)
+    st_numscalar("r(post_prob)", pp)
     st_numscalar("r(att)", att[1, 1])
     st_global("r(loss)", loss)
     st_global("r(partition_str)", phdid_fmtpart(zc, d.lab))

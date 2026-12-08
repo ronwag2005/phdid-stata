@@ -290,7 +290,8 @@ With only seven cells the posterior can be computed exactly:
 \end{stlog}
 
 enumerating all $B_7 = 877$ partitions and returning a posterior mean of
-$2.1953$ groups and an overall effect of $-0.0240$ with $[-0.0477, -0.0003]$.
+$2.1953$ groups and an overall effect of $-0.0240$ (posterior sd $0.0121$)
+with $[-0.0477, -0.0003]$.
 That the sampler reproduced these is the check in section~\ref{sec:valid}.
 
 \section{Validation}
@@ -304,7 +305,7 @@ except the Gibbs sampler, and Stata's random-number generator is not R's, so
 The deterministic parts---the restricted GLS fit, the agglomeration path, BIC
 selection, the specification test, and the exact partition posterior by
 enumeration---are certified against the R package to machine precision, using
-143 reference values written at 17 significant figures.  The Gibbs sampler is
+144 reference values written at 17 significant figures.  The Gibbs sampler is
 certified against the exact posterior from enumeration, which both languages
 compute deterministically and which is the sampler's own target.  That is the
 correct benchmark: reproducing R's draws would be meaningless, while
@@ -314,7 +315,7 @@ The certification script, \texttt{cert/phdid\_cert.do}, also checks invariants
 that do not depend on R: relabelling a partition does not change the fit,
 aggregation weights are a partition of unity within each term, grouping never
 raises a cell's sampling variance, and a coarser partition never fits better.
-It runs 165 checks.
+It runs 197 checks.
 
 \section{Acknowledgements}
 

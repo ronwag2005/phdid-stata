@@ -16,6 +16,9 @@ program define phdid_rhat, rclass
     local nch  = r(nchains)
     local rmax = r(rhat_max)
     local emin = r(ess_min)
+    foreach s in rhat_att ess_att rhat_m ess_m {
+        local `s' = r(`s')
+    }
 
     di ""
     di as txt "{hline 72}"
@@ -48,4 +51,8 @@ program define phdid_rhat, rclass
     return scalar rhat_max = `rmax'
     return scalar ess_min  = `emin'
     return scalar nchains  = `nch'
+    return scalar rhat_att = `rhat_att'
+    return scalar ess_att  = `ess_att'
+    return scalar rhat_m   = `rhat_m'
+    return scalar ess_m    = `ess_m'
 end

@@ -151,7 +151,7 @@ certified in two layers:
 - **The deterministic parts** — the restricted GLS fit, the agglomeration
   path, BIC selection, the specification test, and the exact partition
   posterior by enumeration — are certified against the CRAN R package,
-  using 143 reference values written at 17 significant figures.
+  using 144 reference values written at 17 significant figures.
 - **The Gibbs sampler** is certified against the exact partition posterior
   from full enumeration, which both languages compute deterministically and
   which is the sampler's own target. That is the right benchmark: reproducing
@@ -159,7 +159,7 @@ certified in two layers:
 
 ```stata
 do cert/phdid_cert.do
-//  phdid certification: 165 checks, all passed.
+//  phdid certification: 197 checks, all passed.
 ```
 
 The script also checks invariants that do not depend on R: relabelling a

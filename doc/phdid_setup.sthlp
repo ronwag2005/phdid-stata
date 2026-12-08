@@ -63,6 +63,15 @@ partial-homogeneity estimators require enters the likelihood only through
 statistic, and two first stages that produce the same {cmd:(b, V)} produce the
 same partition posterior, whatever micro data lie behind them.
 
+{marker describe}{...}
+{pstd}
+{cmd:phdid describe} [{cmd:,} {opt nocells}] reports what {cmd:phdid setup}
+stored: the number of cells, the number of units where known, whether the
+covariance is diagonal, the ratio of the spread of the effects to their
+median standard error, and (unless {opt nocells}) a table of each cell's
+effect, standard error and weight.  It returns {cmd:r(K)}, {cmd:r(isdiag)}
+and {cmd:r(cells)}.
+
 
 {marker options}{...}
 {title:Options}

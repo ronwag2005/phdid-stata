@@ -7,7 +7,7 @@ program define phdid_cov, rclass
               INIT(string) SEED(string) ]
 
     if ("`seed'" != "") set seed `seed'
-    if ("`init'" == "") local init singletons
+    if ("`init'" == "") local init dispersed
     local mu0v = cond("`mu0'" == "", ".", "`mu0'")
     local s0v  = cond("`s0sq'" == "", ".", "`s0sq'")
 
@@ -20,6 +20,9 @@ program define phdid_cov, rclass
     local mx = r(cc_maxdiff)
     local vr = r(var_ratio)
     local isdiag = r(isdiag)
+    foreach s in m_exact m_diag att_exact att_diag sd_exact sd_diag {
+        local `s' = r(`s')
+    }
 
     di ""
     di as txt "{hline 72}"
@@ -48,7 +51,14 @@ program define phdid_cov, rclass
             "Remark 1 of the paper; the package default is exact.{p_end}"
     }
 
+    return scalar m_exact   = `m_exact'
+    return scalar m_diag    = `m_diag'
+    return scalar att_exact = `att_exact'
+    return scalar att_diag  = `att_diag'
+    return scalar sd_exact  = `sd_exact'
+    return scalar sd_diag   = `sd_diag'
     return scalar var_ratio = `vr'
     return scalar cc_maxdiff = `mx'
     return matrix cells = `cm'
+    return local init "`init'"
 end

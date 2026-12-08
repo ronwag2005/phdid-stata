@@ -114,10 +114,14 @@ restriction against the flexible fit -- unlike the same statistic after
 
 {pstd}
 Summarises the posterior over partitions by a single grouping, minimising an
-expected loss over the partitions the sampler visited.  {opt vi}, the default,
-uses the variation of information of Wade and Ghahramani (2018), which
-respects the lattice structure of partition space.  {opt binder} uses Binder's
-loss, the L1 distance to the co-clustering matrix.
+expected loss computed from the posterior co-clustering matrix.  The
+candidates are the distinct partitions the sampler visited and the cuts of an
+average-linkage tree on one minus the co-clustering matrix.  {opt vi}, the
+default, uses Wade and Ghahramani's (2018) lower bound to the expected
+variation of information, which respects the lattice structure of partition
+space.  {opt binder} uses Binder's loss, the L1 distance to the co-clustering
+matrix.  This is the estimator of {cmd:point_partition()} in the R package,
+and the cost grows linearly in the number of draws.
 
 {pstd}
 The posterior mode is deliberately not offered: with {it:K} cells no single
@@ -131,8 +135,10 @@ conditional standard errors.
 
 {pstd}
 Returns {cmd:r(partition)}, {cmd:r(coclust)}, {cmd:r(b)}, {cmd:r(V)},
-{cmd:r(m)}, {cmd:r(loss_value)}, {cmd:r(post_prob)} and
-{cmd:r(partition_str)}.  Requires {cmd:phdid bayes}.
+{cmd:r(m)}, {cmd:r(loss_value)}, {cmd:r(n_unique)} (distinct partitions
+sampled), {cmd:r(post_prob)} (the share of draws equal to the chosen
+partition, zero if it came from the tree) and {cmd:r(partition_str)}.
+Requires {cmd:phdid bayes}.
 
 
 {marker rhat}{...}
@@ -143,8 +149,10 @@ Returns {cmd:r(partition)}, {cmd:r(coclust)}, {cmd:r(b)}, {cmd:r(V)},
 
 {pstd}
 Split-chain Gelman-Rubin statistics and effective sample sizes for every cell
-effect and for the number of groups, the latter computed by Geyer's initial
-positive sequence truncated at {opt maxlag()} (default 200).
+effect, for the overall effect (the weighted aggregate of each draw, the
+quantity {cmd:ph_rhat()} reports in the R package) and for the number of
+groups.  Effective sample sizes use Geyer's initial positive sequence
+truncated at {opt maxlag()} (default 200).
 
 {pstd}
 The number of groups is the diagnostic that matters here.  The partition label
@@ -153,8 +161,10 @@ space can still look settled on the cell effects.  Run at least four chains
 with {cmd:init(dispersed)} for this to have power.
 
 {pstd}
-Returns {cmd:r(table)}, {cmd:r(rhat_max)}, {cmd:r(ess_min)} and
-{cmd:r(nchains)}.  Requires {cmd:phdid bayes}.
+Returns {cmd:r(table)} (one row per cell, then the overall effect, then the
+number of groups), {cmd:r(rhat_max)}, {cmd:r(ess_min)}, {cmd:r(rhat_att)},
+{cmd:r(ess_att)}, {cmd:r(rhat_m)}, {cmd:r(ess_m)} and {cmd:r(nchains)}.
+Requires {cmd:phdid bayes}.
 
 
 {marker sensitivity}{...}
@@ -215,8 +225,16 @@ aggregates by about 3.5 times and can move a single co-clustering probability
 by 0.39.
 
 {pstd}
-Returns {cmd:r(var_ratio)}, {cmd:r(cc_maxdiff)}, {cmd:r(cells)},
-{cmd:r(cc_exact)}, {cmd:r(cc_diag)} and the per-run means.
+Both runs start from {opt init(dispersed)} unless {opt init()} says
+otherwise, as in {cmd:phdid bayes} and the R package's
+{cmd:covariance_check()}.
+
+{pstd}
+Returns, for the exact and the diagonal run, the posterior expected number
+of groups {cmd:r(m_exact)} and {cmd:r(m_diag)}, the posterior mean of the
+overall effect {cmd:r(att_exact)} and {cmd:r(att_diag)}, and its posterior
+sd {cmd:r(sd_exact)} and {cmd:r(sd_diag)}; also {cmd:r(var_ratio)},
+{cmd:r(cc_maxdiff)}, {cmd:r(cells)} and {cmd:r(init)}.
 
 
 {marker enumerate}{...}
@@ -240,7 +258,10 @@ sampler is required only to reproduce it to within Monte Carlo error.
 
 {pstd}
 Returns {cmd:r(n_partitions)}, {cmd:r(m_mean)}, {cmd:r(att)},
-{cmd:r(att_lo)}, {cmd:r(att_hi)}, {cmd:r(coclust)} and {cmd:r(tau)}.
+{cmd:r(att_sd)}, {cmd:r(att_lo)}, {cmd:r(att_hi)}, {cmd:r(coclust)} and
+{cmd:r(tau)}.  The posterior of the overall effect is a mixture of normals,
+one per partition; {cmd:r(att_sd)} is its standard deviation and the interval
+comes from inverting its distribution function.
 
 
 {marker graph}{...}

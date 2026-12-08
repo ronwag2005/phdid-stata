@@ -537,6 +537,9 @@ void phdid_enum_run(real scalar alpha, real scalar mu0in, real scalar s0sqin,
     st_numscalar("r(m_mean)", quadcross(prob, mvec))
     amean = quadcross(prob, aggmu)
     st_numscalar("r(att)", amean)
+    // mixture variance: E[var | P] + var(E[. | P])
+    st_numscalar("r(att_sd)",
+                 sqrt(max((0, quadcross(prob, aggsd:^2 + aggmu:^2) - amean^2))))
 
     // the aggregate posterior is a finite mixture of normals, one per
     // partition; its quantiles come from inverting the mixture CDF

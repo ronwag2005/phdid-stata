@@ -28,6 +28,7 @@ program define phdid_enum, rclass
     di as txt "  Overall effect        : " as res %8.4f r(att) ///
         as txt "  [" as res %7.4f r(att_lo) as txt ", " ///
         as res %7.4f r(att_hi) as txt "]"
+    di as txt "  Posterior sd          : " as res %8.4f r(att_sd)
     di as txt "{hline 72}"
     if ("`coclust'" == "") {
         di as txt "  Co-clustering probabilities:"
@@ -41,6 +42,7 @@ program define phdid_enum, rclass
     return scalar n_partitions = r(n_partitions)
     return scalar m_mean = r(m_mean)
     return scalar att    = r(att)
+    return scalar att_sd = r(att_sd)
     return scalar att_lo = r(att_lo)
     return scalar att_hi = r(att_hi)
     return matrix coclust = `ccm'

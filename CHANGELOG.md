@@ -35,7 +35,16 @@ Partial Homogeneity in Staggered Difference-in-Difference"
   same aggregators are applied by the delta method.
 * `phdid partition` summarises the posterior by a point partition under
   Wade-Ghahramani variation of information or Binder loss, and reports how
-  little posterior mass that single partition carries.
+  little posterior mass that single partition carries. Both losses are
+  computed from the co-clustering matrix (for VI, Wade and Ghahramani's lower
+  bound to the expected loss), over the distinct sampled partitions plus the
+  cuts of an average-linkage tree on one minus the co-clustering matrix. This
+  is the estimator of `point_partition()` in the R package, and the
+  certification script checks the two give the same partition and loss on
+  fixed draws. The cost is linear in the number of distinct partitions
+  sampled, so the step takes seconds even with 105 cells and 72,000 draws;
+  an earlier draft computed the exact expected VI, whose cost is quadratic in
+  that number and ran for hours on large, diffuse posteriors.
 
 ## Specification testing
 
@@ -49,12 +58,30 @@ Partial Homogeneity in Staggered Difference-in-Difference"
 
 * `phdid enumerate` computes the exact partition posterior for small designs,
   the Appendix E benchmark, and is the oracle the sampler is certified
-  against.
+  against. It returns the posterior mean, sd and interval of the overall
+  effect; the sd and the interval come from the mixture of normals, one per
+  partition, as in `enumerate_partitions()` in R.
 * `phdid rhat` reports split-chain Gelman-Rubin statistics and effective
-  sample sizes across dispersed chains, for the cell effects and for the
-  number of groups.
+  sample sizes across dispersed chains, for each cell effect, for the overall
+  effect and for the number of groups. The overall-effect and group-count
+  rows are the two that R's `ph_rhat()` reports, and are also returned as
+  `r(rhat_att)`, `r(ess_att)`, `r(rhat_m)` and `r(ess_m)`.
 * `phdid covcheck` compares exact against diagonal handling of the covariance
-  in the cluster-assignment moves.
+  in the cluster-assignment moves. It returns everything it prints (the
+  posterior expected number of groups, the overall effect and its posterior
+  sd under each handling, the variance ratio and the largest co-clustering
+  discrepancy), and starts both runs from dispersed partitions by default,
+  as `phdid bayes` and R's `covariance_check()` do.
+* `phdid partition` also returns `r(n_unique)`, the number of distinct
+  partitions sampled.
+
+## Certification
+
+* `cert/phdid_cert.do` runs 197 checks: the deterministic estimators against
+  144 reference values from the R package at 17 significant figures, the
+  sampler against the exact posterior, the point partition against R on
+  fixed draws, and invariants that do not depend on R. Checks of counts and
+  partitions require exact equality.
 
 ## Regularisation paths
 
