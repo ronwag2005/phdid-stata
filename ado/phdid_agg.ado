@@ -65,13 +65,9 @@ program define phdid_agg, rclass
     return scalar nterms = `nterms'
 
     if ("`post'" != "") {
-        local cl `e(cmdline)'
-        ereturn post `bb' `VV', depname("ATT")
-        ereturn local cmd      "phdid_aggregate"
-        ereturn local cmdline  "phdid aggregate `type'"
-        ereturn local parent   "`cl'"
-        ereturn local aggregation "`type'"
-        ereturn scalar level = `level'
+        * this program is rclass, and an rclass program cannot set e();
+        * the posting is done by an eclass subroutine
+        phdid_agg_post `bb' `VV' `type' `level' `"`e(cmdline)'"'
         di ""
         di as txt "{p 2 2 2}Aggregates posted to {bf:e(b)} and {bf:e(V)}, " ///
             "replacing the cell-level fit; {bf:lincom} and {bf:test} now " ///
@@ -82,4 +78,19 @@ program define phdid_agg, rclass
         return matrix b = `bb'
         return matrix V = `VV'
     }
+end
+
+* Posts the aggregates to e(b) and e(V).
+program define phdid_agg_post, eclass
+    args bb VV type level parent
+    ereturn post `bb' `VV', depname("ATT")
+    tempname nu
+    mata: st_numscalar("`nu'", phdid_nunits())
+    if (`nu' > 0 & `nu' < .) ereturn scalar N = `nu'
+    ereturn local cmd         "phdid_aggregate"
+    ereturn local cmdline     "phdid aggregate `type'"
+    ereturn local title       "phdid aggregate `type'"
+    ereturn local parent      `"`parent'"'
+    ereturn local aggregation "`type'"
+    ereturn scalar level = `level'
 end

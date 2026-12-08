@@ -75,12 +75,30 @@ Partial Homogeneity in Staggered Difference-in-Difference"
 * `phdid partition` also returns `r(n_unique)`, the number of distinct
   partitions sampled.
 
+## Using the results with other commands
+
+* `phdid l0`, `fit` and `bayes` post the cell effects to `e(b)` and `e(V)`;
+  `phdid aggregate, post` and `phdid partition, post` replace them with the
+  aggregates or the fit under the point partition. All work with
+  `estimates store`, `lincom`, `test`, `nlcom`, `etable`, `esttab`/`estout`
+  and `outreg2`. (In an earlier draft the two `post` options failed with
+  "non e-class program may not set e()"; the posting is now done by an
+  eclass subroutine.)
+* Aggregates are posted under plain names, `overall`, `e0`, `g2004`,
+  `t2004`, so that `test e0 = e1` and `nlcom` work; an `=` in a coefficient
+  name breaks both. The printed table keeps the `e=0` labels the R package
+  uses.
+* When the first stage posts `e(N)`, as `csdid` does, every posting command
+  stores it again as `e(N)`, so tables report the first stage's number of
+  observations.
+
 ## Certification
 
-* `cert/phdid_cert.do` runs 197 checks: the deterministic estimators against
+* `cert/phdid_cert.do` runs 231 checks: the deterministic estimators against
   144 reference values from the R package at 17 significant figures, the
   sampler against the exact posterior, the point partition against R on
-  fixed draws, and invariants that do not depend on R. Checks of counts and
+  fixed draws, invariants that do not depend on R, and the use of every
+  posted result by `lincom`, `test` and `nlcom`. Checks of counts and
   partitions require exact equality.
 
 ## Regularisation paths

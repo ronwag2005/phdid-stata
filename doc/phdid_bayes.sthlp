@@ -146,7 +146,9 @@ already includes uncertainty about the partition, so {helpb lincom} and
 {helpb nlcom} on {cmd:e(b)} give partition-averaged inference.  For the
 standard estimands use {cmd:phdid aggregate}, which applies the aggregation to
 each draw rather than to the posterior mean, and reports percentile
-intervals.
+intervals.  The intervals and p-values from {helpb lincom}, and the stars
+that table commands attach, rest on a normal approximation to the posterior;
+see {help phdid_postestimation##export:using the results with other commands}.
 
 {dlgtab:Checking the sampler}
 
@@ -192,6 +194,8 @@ posterior and the sampler can be checked against it directly.
 {synopt:{cmd:e(ndraws)}}draws kept{p_end}
 {synopt:{cmd:e(chains)}, {cmd:e(iters)}, {cmd:e(burnin)}}run settings{p_end}
 {synopt:{cmd:e(K)}}number of cells{p_end}
+{synopt:{cmd:e(N)}}first-stage observations, when the first stage posted
+{cmd:e(N)}{p_end}
 {synopt:{cmd:e(level)}}credible level{p_end}
 
 {p2col 5 24 28 2: Macros}{p_end}

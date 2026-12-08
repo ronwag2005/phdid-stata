@@ -174,6 +174,8 @@ test.
 {p2col 5 24 28 2: Scalars}{p_end}
 {synopt:{cmd:e(m)}}number of groups selected{p_end}
 {synopt:{cmd:e(K)}}number of cells{p_end}
+{synopt:{cmd:e(N)}}first-stage observations, when the first stage posted
+{cmd:e(N)}{p_end}
 {synopt:{cmd:e(deviance)}}deviance of the selected fit{p_end}
 {synopt:{cmd:e(bic)}}its BIC{p_end}
 {synopt:{cmd:e(nbic)}}sample size used in the penalty{p_end}

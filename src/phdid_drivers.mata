@@ -460,4 +460,15 @@ void phdid_fit_run(real colvector zin)
     st_global("r(partition_str)", phdid_fmtpart(f.z, d.lab))
 }
 
+// The number of units in the first stage (missing or negative when the
+// first stage did not post e(N)); posted as e(N) by the estimation
+// commands so that esttab, outreg2 and etable report it.
+real scalar phdid_nunits()
+{
+    struct phdid_data scalar d
+
+    d = phdid_getdata()
+    return(d.nunits)
+}
+
 end

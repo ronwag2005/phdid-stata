@@ -69,6 +69,9 @@ program define phdid_bayes, eclass
     local priorm = r(prior_m)
 
     ereturn post `bmat' `Vmat', depname("CATT")
+    tempname nu
+    mata: st_numscalar("`nu'", phdid_nunits())
+    if (`nu' > 0 & `nu' < .) ereturn scalar N = `nu'
     ereturn local cmd     "phdid_bayes"
     ereturn local cmdline "phdid bayes `0'"
     ereturn local title   "Dirichlet process partial-homogeneity estimator"

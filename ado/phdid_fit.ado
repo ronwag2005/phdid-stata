@@ -31,6 +31,9 @@ program define phdid_fit, eclass
     local pstr "`r(partition_str)'"
 
     ereturn post `bmat' `Vmat', depname("CATT")
+    tempname nu
+    mata: st_numscalar("`nu'", phdid_nunits())
+    if (`nu' > 0 & `nu' < .) ereturn scalar N = `nu'
     ereturn local cmd      "phdid_fit"
     ereturn local cmdline  "phdid fit, partition(`partition')"
     ereturn local title    "restricted GLS under a supplied partition"

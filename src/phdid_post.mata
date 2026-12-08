@@ -47,7 +47,9 @@ real scalar phdid_sd(real colvector x)
 
 struct phdid_agg {
     real matrix A
-    string colvector lab
+    string colvector lab     // display labels, as in R: e=0, g=2004, t=2004
+    string colvector name    // coefficient names posted to e(b): e0, g2004,
+                             // t2004 -- an "=" in a name breaks test and nlcom
 }
 
 struct phdid_agg scalar phdid_aggmat(struct phdid_data scalar d,
@@ -59,8 +61,9 @@ struct phdid_agg scalar phdid_aggmat(struct phdid_data scalar d,
     string scalar pre
 
     if (type == "overall") {
-        G.A   = d.w'
-        G.lab = "overall"
+        G.A    = d.w'
+        G.lab  = "overall"
+        G.name = "overall"
         return(G)
     }
 
@@ -93,15 +96,17 @@ struct phdid_agg scalar phdid_aggmat(struct phdid_data scalar d,
 
     u = uniqrows(key)
     n = rows(u)
-    G.A   = J(n, d.K, 0)
-    G.lab = J(n, 1, "")
+    G.A    = J(n, d.K, 0)
+    G.lab  = J(n, 1, "")
+    G.name = J(n, 1, "")
     for (i = 1; i <= n; i++) {
         wk = d.w :* (key :== u[i])
         sw = colsum(wk)
         if (sw > 0) {
             G.A[i, .] = (wk / sw)'
         }
-        G.lab[i] = pre + strofreal(u[i])
+        G.lab[i]  = pre + strofreal(u[i])
+        G.name[i] = substr(pre, 1, 1) + (u[i] < 0 ? "m" : "") + strofreal(abs(u[i]))
     }
     return(G)
 }
@@ -165,10 +170,10 @@ void phdid_agg_run(string scalar type, real scalar level, string scalar src)
         ("estimate" \ "se" \ "lower" \ "upper")))
     st_matrixrowstripe("r(table)", (J(n,1,""), G.lab))
     st_matrix("r(b)", res[., 1]')
-    st_matrixcolstripe("r(b)", (J(n,1,""), G.lab))
+    st_matrixcolstripe("r(b)", (J(n,1,""), G.name))
     st_matrix("r(V)", Vout)
-    st_matrixcolstripe("r(V)", (J(n,1,""), G.lab))
-    st_matrixrowstripe("r(V)", (J(n,1,""), G.lab))
+    st_matrixcolstripe("r(V)", (J(n,1,""), G.name))
+    st_matrixrowstripe("r(V)", (J(n,1,""), G.name))
     st_matrix("r(A)", G.A)
     st_matrixrowstripe("r(A)", (J(n,1,""), G.lab))
     st_matrixcolstripe("r(A)", (J(d.K,1,""), d.lab))

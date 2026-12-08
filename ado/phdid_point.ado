@@ -58,11 +58,9 @@ program define phdid_point, rclass
     return local partition_str "`pstr'"
 
     if ("`post'" != "") {
-        ereturn post `bb' `VV', depname("CATT")
-        ereturn local cmd     "phdid_partition"
-        ereturn local cmdline "phdid partition, loss(`loss')"
-        ereturn local partition_str "`pstr'"
-        ereturn scalar m = `m'
+        * this program is rclass, and an rclass program cannot set e();
+        * the posting is done by an eclass subroutine
+        phdid_point_post `bb' `VV' `loss' `m' `"`pstr'"'
         di ""
         di as txt "{p 2 2 2}Restricted GLS fit under this partition posted " ///
             "to {bf:e(b)} and {bf:e(V)}.  These are conditional standard " ///
@@ -72,4 +70,18 @@ program define phdid_point, rclass
         return matrix b = `bb'
         return matrix V = `VV'
     }
+end
+
+* Posts the restricted GLS fit under the point partition to e(b) and e(V).
+program define phdid_point_post, eclass
+    args bb VV loss m pstr
+    ereturn post `bb' `VV', depname("CATT")
+    tempname nu
+    mata: st_numscalar("`nu'", phdid_nunits())
+    if (`nu' > 0 & `nu' < .) ereturn scalar N = `nu'
+    ereturn local cmd     "phdid_partition"
+    ereturn local cmdline "phdid partition, loss(`loss') post"
+    ereturn local title   "restricted GLS under the `loss' point partition"
+    ereturn local partition_str `"`pstr'"'
+    ereturn scalar m = `m'
 end

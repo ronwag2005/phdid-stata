@@ -159,7 +159,7 @@ certified in two layers:
 
 ```stata
 do cert/phdid_cert.do
-//  phdid certification: 197 checks, all passed.
+//  phdid certification: 231 checks, all passed.
 ```
 
 The script also checks invariants that do not depend on R: relabelling a

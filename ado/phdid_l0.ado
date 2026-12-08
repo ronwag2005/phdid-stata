@@ -44,6 +44,9 @@ program define phdid_l0, eclass
     local pstr     "`r(partition_str)'"
 
     ereturn post `bmat' `Vmat', depname("CATT")
+    tempname nu
+    mata: st_numscalar("`nu'", phdid_nunits())
+    if (`nu' > 0 & `nu' < .) ereturn scalar N = `nu'
     ereturn local cmd      "phdid_l0"
     ereturn local cmdline  "phdid l0 `0'"
     ereturn local title    "l0-penalised partial-homogeneity estimator"

@@ -12,6 +12,7 @@
 {viewerjumpto "covcheck" "phdid_postestimation##covcheck"}{...}
 {viewerjumpto "enumerate" "phdid_postestimation##enumerate"}{...}
 {viewerjumpto "graph" "phdid_postestimation##graph"}{...}
+{viewerjumpto "Using the results" "phdid_postestimation##export"}{...}
 {title:Title}
 
 {phang}
@@ -70,13 +71,21 @@ require that the cohort and period of each cell were recovered; see
 
 {phang}
 {opt post} replaces {cmd:e(b)} and {cmd:e(V)} with the aggregates, so that
-{helpb lincom} and {helpb test} operate on the terms shown.  This discards the
-cell-level fit; re-run the estimation command to get it back.
+{helpb lincom}, {helpb test}, {helpb nlcom} and table commands operate on the
+terms shown.  The terms are posted as {cmd:overall}, {cmd:e0}, {cmd:e1}, ...
+(event time), {cmd:g2004}, ... (cohort) and {cmd:t2004}, ... (period), so that,
+for example, {cmd:test e0 = e1} and {cmd:lincom (e0 + e1)/2} work; the table
+above labels the same terms {cmd:e=0}, {cmd:g=2004} and {cmd:t=2004}, as the
+R package does.  This discards the cell-level fit; re-run the estimation
+command, or {helpb estimates restore} a stored copy, to get it back.
 
 {pstd}
 Returns {cmd:r(table)} (estimate, standard error, lower, upper),
 {cmd:r(A)} (the aggregation matrix), {cmd:r(b)}, {cmd:r(V)} and
-{cmd:r(nterms)}.
+{cmd:r(nterms)}.  With {opt post} it stores {cmd:e(b)}, {cmd:e(V)},
+{cmd:e(N)} (see {help phdid_postestimation##export:below}),
+{cmd:e(level)}, {cmd:e(cmd)} ({cmd:phdid_aggregate}), {cmd:e(aggregation)}
+and {cmd:e(parent)}, the command line of the fit it aggregated.
 
 
 {marker fit}{...}
@@ -102,7 +111,8 @@ restriction against the flexible fit -- unlike the same statistic after
 {pstd}
 {cmd:eclass}.  Posts {cmd:e(b)}, {cmd:e(V)}, {cmd:e(cells)}, {cmd:e(phi)},
 {cmd:e(partition)}, and the scalars {cmd:e(m)}, {cmd:e(deviance)},
-{cmd:e(df)}, {cmd:e(p)}, {cmd:e(att)}, {cmd:e(att_se)}, {cmd:e(K)}.
+{cmd:e(df)}, {cmd:e(p)}, {cmd:e(att)}, {cmd:e(att_se)}, {cmd:e(K)}, and
+{cmd:e(N)} when the first stage posted it.
 
 
 {marker partition}{...}
@@ -131,7 +141,9 @@ the interval from {cmd:phdid aggregate} remains the one to report.
 
 {phang}
 {opt post} posts the restricted GLS fit under the chosen partition.  Those are
-conditional standard errors.
+conditional standard errors.  It stores
+{cmd:e(b)}, {cmd:e(V)}, {cmd:e(m)}, {cmd:e(partition_str)}, {cmd:e(cmd)}
+({cmd:phdid_partition}) and, when the first stage posted it, {cmd:e(N)}.
 
 {pstd}
 Returns {cmd:r(partition)}, {cmd:r(coclust)}, {cmd:r(b)}, {cmd:r(V)},
@@ -293,3 +305,44 @@ groups, with the selected {it:m} marked.
 {pstd}
 With no {it:kind}, {opt coclust} is drawn after {cmd:phdid bayes} and
 {opt groups} otherwise.  All three accept the usual {help twoway_options}.
+
+
+{marker export}{...}
+{title:Using the results with other Stata commands}
+
+{pstd}
+{cmd:phdid l0}, {cmd:phdid fit} and {cmd:phdid bayes} post the cell effects
+to {cmd:e(b)} and {cmd:e(V)}, and {cmd:phdid aggregate, post} and
+{cmd:phdid partition, post} replace them with the aggregates or the fit under
+the point partition.  All of these work with {helpb estimates store},
+{helpb lincom}, {helpb test}, {helpb nlcom}, {helpb etable} and the
+user-written {cmd:esttab}/{cmd:estout} and {cmd:outreg2}.  When the first
+stage posted {cmd:e(N)}, as {cmd:csdid} does, {cmd:phdid setup} keeps it and
+every posting command stores it again as {cmd:e(N)}, so tables report the
+first stage's number of observations.
+
+{pstd}
+The cell effects are named {it:cohort}{cmd::}{it:period}: one equation per
+cohort, one coefficient per period.  Refer to them as {cmd:_b[2004:2006]} or
+{cmd:[2004]2006}, for example {cmd:test [2004]2006 = [2006]2006}, and test a
+whole cohort with {cmd:test [2004]}.  {helpb testparm} does not apply,
+because the names are not variables.  Tables built by {cmd:outreg2} put each
+cohort in its own column, as for any multi-equation model; {cmd:esttab} and
+{helpb etable} stack them.
+
+{pstd}
+After {cmd:phdid bayes}, {cmd:e(V)} is the posterior covariance across
+draws.  {helpb lincom} therefore reports the exact posterior mean and sd of
+a linear combination, but its interval and p-value use a normal
+approximation to the posterior, as do the significance stars that table
+commands attach; they are not frequentist tests.  {cmd:phdid aggregate}
+reports percentile intervals from the draws, and is the one to quote.  After
+{cmd:phdid l0}, {cmd:e(V)} conditions on the selected partition being the
+true one.
+
+{phang2}{cmd:. phdid l0}{p_end}
+{phang2}{cmd:. estimates store l0}{p_end}
+{phang2}{cmd:. phdid aggregate dynamic, post}{p_end}
+{phang2}{cmd:. test e0 = e1}{p_end}
+{phang2}{cmd:. estimates store l0_dynamic}{p_end}
+{phang2}{cmd:. esttab l0 l0_dynamic using results.tex, se replace}{p_end}

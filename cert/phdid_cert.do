@@ -384,6 +384,83 @@ foreach s in m_diag att_diag sd_diag var_ratio {
 }
 
 * ==================================================================
+* 9. results that Stata's own postestimation commands can use
+*
+*    lincom, test and nlcom, and the table makers esttab, outreg2 and
+*    etable, read e(b), e(V) and e(N).  The aggregates posted by
+*    aggregate, post must carry plain names (e0, g2004, t2004): an "="
+*    in a coefficient name breaks test and nlcom.
+* ==================================================================
+capture program drop phdid_cks
+program define phdid_cks
+    args got want name
+    if (`"`got'"' != `"`want'"') {
+        di as err "FAIL  `name'"
+        di as err `"      got  `got'"'
+        di as err `"      want `want'"'
+        global PHDID_FAIL = $PHDID_FAIL + 1
+    }
+    else {
+        global PHDID_OK = $PHDID_OK + 1
+    }
+end
+
+* the first-stage N is posted as e(N) when setup knows it
+qui phdid setup, b(TAU) v(SIG) weights(WGT) nunits(2500) nowarn
+qui phdid fit, partition(1 1 2 2 3 3 4)
+phdid_ck `=e(N)' 2500 . "post: e(N) after fit"
+qui phdid l0
+phdid_ck `=e(N)' 2500 . "post: e(N) after l0"
+
+tempname AG
+local want_dynamic  "e0 e1 e2 e3"
+local want_group    "g2004 g2006 g2007"
+local want_calendar "t2004 t2005 t2006 t2007"
+local want_overall  "overall"
+foreach a in overall dynamic group calendar {
+    qui phdid fit, partition(1 1 2 2 3 3 4)
+    qui phdid aggregate `a'
+    matrix `AG' = r(table)
+    capture noisily phdid aggregate `a', post
+    phdid_ck `=_rc' 0 . "post: aggregate `a', post runs"
+    phdid_cks "`e(cmd)'" "phdid_aggregate" "post: aggregate `a' sets e(cmd)"
+    phdid_cks "`: colnames e(b)'" "`want_`a''" "post: aggregate `a' names"
+    phdid_ck `=e(N)' 2500 . "post: e(N) after aggregate `a'"
+    local first : word 1 of `want_`a''
+    phdid_ck `=_b[`first']' `=`AG'[1, 1]' 1e-14 ///
+        "post: aggregate `a', e(b) matches the table"
+    phdid_ck `=_se[`first']' `=`AG'[1, 2]' 1e-12 ///
+        "post: aggregate `a', e(V) matches the table"
+}
+
+* test and lincom on the posted terms (an "=" in the names fails here)
+qui phdid fit, partition(1 1 2 2 3 3 4)
+qui phdid aggregate dynamic
+matrix `AG' = r(table)
+qui phdid aggregate dynamic, post
+capture qui test e0 = e1
+phdid_ck `=_rc' 0 . "post: test e0 = e1"
+capture qui nlcom _b[e1] / _b[e0]
+phdid_ck `=_rc' 0 . "post: nlcom on aggregate terms"
+qui lincom e0 - e1
+phdid_ck `=r(estimate)' `=`AG'[1, 1] - `AG'[2, 1]' 1e-12 "post: lincom e0 - e1"
+
+* and on the cell-level fit, whose names are cohort:period
+qui phdid fit, partition(1 1 2 2 3 3 4)
+capture qui test [2004]2006 = [2006]2006
+phdid_ck `=_rc' 0 . "post: test on cell effects"
+qui lincom _b[2004:2006] - _b[2006:2006]
+phdid_ck `=r(estimate)' `=_b[2004:2006] - _b[2006:2006]' 1e-14 "post: lincom on cell effects"
+
+* partition, post
+set seed 3
+qui phdid bayes, alpha(1) iters(2000) burnin(500) chains(2) init(dispersed)
+capture noisily phdid partition, post
+phdid_ck `=_rc' 0 . "post: partition, post runs"
+phdid_cks "`e(cmd)'" "phdid_partition" "post: partition sets e(cmd)"
+phdid_ck `=e(N)' 2500 . "post: e(N) after partition, post"
+
+* ==================================================================
 di as txt "{hline 70}"
 if ($PHDID_FAIL == 0) {
     di as txt "phdid certification: " as res "$PHDID_OK" as txt " checks, all passed."
